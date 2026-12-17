@@ -1,0 +1,29 @@
+name: Validar y simular deploy
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Validar sintaxis docker-compose
+        run: docker compose -f despliegue/compose/docker-compose.yml config
+
+      - name: Levantar servicios
+        run: docker compose -f despliegue/compose/docker-compose.yml up -d --build --wait
+
+      - name: Probar endpoint /salud
+        run: |
+          curl -f http://127.0.0.1:9137/salud
+          docker compose -f despliegue/compose/docker-compose.yml ps
+
+      - name: Limpiar entorno
+        if: always()
+        run: docker compose -f despliegue/compose/docker-compose.yml down -v
