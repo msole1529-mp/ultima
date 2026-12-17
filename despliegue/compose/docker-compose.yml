@@ -1,0 +1,51 @@
+
+services:
+  boveda:
+    image: mariadb:11
+    container_name: perez-boveda
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: rootpassword
+      MARIADB_DATABASE: reclamos
+      MARIADB_USER: app
+      MARIADB_PASSWORD: apppassword
+    volumes:
+      - registros:/var/lib/mysql
+      - ../../sql/semilla.sql:/docker-entrypoint-initdb.d/semilla.sql:ro
+    networks:
+      - enlace
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  nucleo:
+    build:
+      context: ../../fuente/servicio
+      dockerfile: ../../despliegue/imagen/Dockerfile
+    container_name: perez-nucleo
+    restart: unless-stopped
+    ports:
+      - "9137:80"
+    environment:
+      DB_HOST: boveda
+      DB_NAME: reclamos
+      DB_USER: app
+      DB_PASSWORD: apppassword
+    depends_on:
+      boveda:
+        condition: service_healthy
+    networks:
+      - enlace
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  registros:
+
+networks:
+  enlace:
